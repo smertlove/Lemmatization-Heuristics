@@ -13,3 +13,20 @@ class LemmatizeRule(object):
 
     def to_dict(self):
         return attr.asdict(self)
+
+    def __call__(self, word: str):
+
+        if self.lower:
+            word = word.lower()
+        if self.capitalize:
+            word = word.capitalize()
+        if self.upper:
+            word = word.upper()
+
+        if self.cut_suffix != 0:
+            lemma = word[self.cut_prefix: -self.cut_suffix]
+        else:
+            lemma = word[self.cut_prefix:]
+        lemma += self.append_suffix
+
+        return lemma

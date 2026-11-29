@@ -7,7 +7,7 @@ def load_df(
     p: str|Path,
     dedup=False,
     drop_hapax=False,
-    form_lemma_lower=False,
+    form_lemma_normalize=False,
     drop_feats=("Typo:Yes", "Abbr:Yes", "Anom:Yes")
 ):
 
@@ -17,21 +17,28 @@ def load_df(
     missing = required - set(df.columns)
     assert not missing, f"Missing columns: {missing}"
 
+    df = df[df["lemma"] != "_"]
+
     df["feats"] = df["feats"].fillna("No Feats")  # feats бывают неопределены, это норм. остальные колонки должны быть заполнены.
 
     print(f"Drop rows with {'; '.join(drop_feats)}")
     per_feat_masks = [
         ~df["feats"].str.contains(feat, na=False, regex=False)
         for feat in drop_feats
-    ]
+    # ]
+    ] + [~((df["pos"] == "X") & (df["feats"] != "Foreign:Yes"))]  # 60 строк отборной грязи в трейне.
+    
     mask = reduce(lambda x, y: x & y, per_feat_masks)
     df = df[mask]
 
     # Это не очень хорошо с методологической точки зрения,
     # однако в конце концов мы будем считать точность LAcc, в которой не не принимается в расчет кейс букв и е/ё
-    if form_lemma_lower:
+    if form_lemma_normalize:
         df["form"] = df["form"].str.lower()
         df["lemma"] = df["lemma"].str.lower()
+
+        df["form"] = df["form"].str.replace("ё", "е")
+        df["lemma"] = df["lemma"].str.replace("ё", "е")
 
     subset = ["form", "pos", "feats", "lemma"]
 
