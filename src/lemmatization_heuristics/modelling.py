@@ -79,6 +79,12 @@ class BaseRuleModel:
 
     def to_dict_obj(self) -> dict[str, Any]: 
         result = self.__dict__
+        col2rules = result["col2rules"]
+        new_col2rules: dict[str, list[ConditionType]] = {k: list() for k in col2rules}
+        for col, rules in col2rules.items():
+            for rule in rules:
+                new_col2rules[col].append(rule.to_dict())
+        result["col2rules"] = new_col2rules
         return result
 
     def dump_json(self, path: str | Path) -> None:
@@ -86,9 +92,33 @@ class BaseRuleModel:
         with open(path, "w", encoding="utf-8") as file:
             json.dump(dict_obj, file, ensure_ascii=False, indent=4)
 
+    @classmethod
+    def from_json(cls, path: str | Path) -> "BaseRuleModel":
+        with open(path, "r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        rule_model_obj = cls(**data)  # загружает параметры, игнорирует col2rules
+
+        col2rules: dict[str, list[ConditionType]]= data["col2rules"]
+        new_col2rules: dict[str, list[ConditionType]] = {k: list() for k in col2rules}
+
+        for col, rules in col2rules.items():
+            for rule_args in rules:
+                rule_args["rule"] = LemmatizeRule(**rule_args["rule"])
+                new_col2rules[col].append(rule_args)
+
+        rule_model_obj.col2rules = new_col2rules
+        return rule_model_obj
+
+    def __call__(
+        self,
+        word: str,
+        verbose: bool = False
+    ) -> str | None:
+        raise NotImplementedError
+
 
 ## --- Построение модели G: подбор правил на графемах --- ##
-
 
 class G_RuleModel(BaseRuleModel):
     
