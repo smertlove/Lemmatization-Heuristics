@@ -8,7 +8,7 @@ def load_df(
     dedup=False,
     drop_hapax=False,
     form_lemma_normalize=False,
-    drop_feats=("Typo:Yes", "Abbr:Yes", "Anom:Yes")
+    drop_feats=("Typo:Yes", "Abbr:Yes", "Anom:Yes")  # посмотреть на Anom:Yes
 ):
 
     df = pd.read_csv(p, sep="\t", index_col=0)
