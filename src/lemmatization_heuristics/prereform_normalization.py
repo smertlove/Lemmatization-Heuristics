@@ -1,13 +1,21 @@
 from functools import wraps
-from prereform2modern import Processor
+from prereform2modern import Processor  # type: ignore[import-untyped]
+from typing import Callable, TypeVar, Any, cast
 
+R = TypeVar("R")
+T = TypeVar("T", bound="NaivePrereformNormalizer")
 
-def _as_is_if_not_russian(func):
+def _as_is_if_not_russian(
+    func: Callable[[T, str], R],
+) -> Callable[[T, str], R]:
     @wraps(func)
-    def wrapper(self: NaivePrereformNormalizer, token: str, *args, **kwargs):
+    def wrapper(
+        self: T, token: str
+    ) -> R:
         if not (set(token) - self._latin_i_variants) & self._ru_lets_ext:
-            return token
-        return func(self, token, *args, **kwargs)
+            return token  # type: ignore[return-value]
+        return func(self, token)
+
     return wrapper
 
 
@@ -34,7 +42,7 @@ class NaivePrereformNormalizer:
     _latin_i_variants = set("iı") # эти буквы есть в ремапе, но по ним не делаем вывод, что токен русский
 
     @_as_is_if_not_russian
-    def normalize(self, token: str):
+    def normalize(self, token: str) -> str:
         return ''.join(
             [
                 self._prereform_remap_dict.get(c, c)
@@ -46,11 +54,14 @@ class NaivePrereformNormalizer:
 class Prereform2ModernNormalizer(NaivePrereformNormalizer):
 
     @_as_is_if_not_russian
-    def normalize(self, token):
+    def normalize(self, token: str) -> str:
         text_res, _, _ = Processor.process_text(
             text=token,
             show=False,
             delimiters=False,
             check_brackets=False
         )
+
+        text_res = cast(str, text_res)
+
         return text_res

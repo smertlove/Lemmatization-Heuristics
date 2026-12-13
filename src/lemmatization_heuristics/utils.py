@@ -1,15 +1,15 @@
 from pathlib import Path
 import pandas as pd
 from functools import reduce
-
+from typing import Iterable
 
 def load_df(
     p: str|Path,
-    dedup=False,
-    drop_hapax=False,
-    form_lemma_normalize=False,
-    drop_feats=("Typo:Yes", "Abbr:Yes", "Anom:Yes")  # посмотреть на Anom:Yes
-):
+    dedup: bool = False,
+    drop_hapax: bool = False,
+    form_lemma_normalize: bool = False,
+    drop_feats: Iterable[str] = ("Typo:Yes", "Abbr:Yes", "Anom:Yes")  # посмотреть на Anom:Yes
+) -> pd.DataFrame:
 
     df = pd.read_csv(p, sep="\t", index_col=0)
 

@@ -2,6 +2,7 @@ import attrs
 from enum import Enum, auto
 from os.path import commonprefix
 from lemmatization_heuristics.prereform_normalization import NaivePrereformNormalizer, Prereform2ModernNormalizer
+from typing import Any
 
 
 class PrereformNormalization(Enum):
@@ -26,7 +27,7 @@ class LemmatizeRule(object):
     append_suffix: str = ''
     prereform_normalization: PrereformNormalization = PrereformNormalization.NONE
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return attrs.asdict(self)
 
     def __call__(self, word: str) -> str:
@@ -34,6 +35,7 @@ class LemmatizeRule(object):
         word =  word.lower().replace('ё', 'е')
 
         if self.prereform_normalization != PrereformNormalization.NONE:
+            f = FLAG2NORMALIZE[self.prereform_normalization]
             word = FLAG2NORMALIZE[self.prereform_normalization](word)
 
         if self.cut_suffix != 0:
@@ -54,10 +56,10 @@ class LemmatizeRule(object):
 def predict_lemmatize_rule(
     word: str,
     lemma: str,
-    prereform_normalization=PrereformNormalization.NONE
+    prereform_normalization: PrereformNormalization = PrereformNormalization.NONE
 ) -> LemmatizeRule:
     
-    def _predict_lemmatize_rule(word: str, lemma: str, **kwargs):
+    def _predict_lemmatize_rule(word: str, lemma: str, **kwargs: Any) -> LemmatizeRule:
 
         if len(word) == 0:
             return LemmatizeRule(append_suffix=lemma, **kwargs)
