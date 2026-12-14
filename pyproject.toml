@@ -13,6 +13,7 @@ dependencies = [
     "matplotlib>=3.11.2",
     "mlxtend>=0.25.0",
     "pandas>=3.1.1",
+    "prereform2modern>=1.0.0",
     "pymorphy3>=2.0.6",
     "scikit-learn>=1.9.1",
     "tqdm>=4.70.1",
@@ -24,3 +25,8 @@ lemmatization-heuristics = "lemmatization_heuristics:main"
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pandas-stubs>=3.1.2.261202",
+]

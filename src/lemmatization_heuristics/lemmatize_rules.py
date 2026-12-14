@@ -28,7 +28,9 @@ class LemmatizeRule(object):
     prereform_normalization: PrereformNormalization = PrereformNormalization.NONE
 
     def to_dict(self) -> dict[str, Any]:
-        return attrs.asdict(self)
+        result = attrs.asdict(self)
+        result["prereform_normalization"] = self.prereform_normalization.name
+        return result
 
     def __call__(self, word: str) -> str:
 

@@ -4,10 +4,12 @@ import json
 from pathlib import Path
 from typing import Any, TypedDict, cast
 from lemmatization_heuristics.lemmatize_rules import LemmatizeRule
+from copy import deepcopy
 
 class ConditionType(TypedDict):
     condition: str
     rule: LemmatizeRule
+    rule_id: int
     coverage: float
     uniq_support: int
     total_support: int
@@ -26,7 +28,7 @@ class BaseRuleModel:
         **kwargs: Any,
     ):
 
-        self.col2rules: dict[str, list[ConditionType]] = dict()
+        self._col2rules: dict[str, list[ConditionType]] | None = dict()
         self.id2rules = id2rules
 
         self.X_cols = X_cols
@@ -35,6 +37,17 @@ class BaseRuleModel:
         self.min_uniq_support = min_uniq_support
         self.min_total_support = min_total_support
 
+
+    @property
+    def col2rules(self):
+        if self._col2rules is None:
+            raise RuntimeError(f"access to col2rules forbidden after from_json")
+        return self._col2rules
+
+    @col2rules.setter
+    def col2rules(self, val):
+        assert isinstance(val, dict)
+        self._col2rules = val
 
     def _get_one_column_for_fit(self, df: pd.DataFrame, x_col: str) -> list[ConditionType]:
 
@@ -67,6 +80,7 @@ class BaseRuleModel:
 
             cur_result: ConditionType = {
                 "condition": str(name),
+                "rule_id": int(top_rule),
                 "rule": self.id2rules[int(top_rule)],
                 "coverage": float(coverage),
                 "uniq_support": uniq_support,
@@ -77,14 +91,24 @@ class BaseRuleModel:
 
         return rules
 
-    def to_dict_obj(self) -> dict[str, Any]: 
-        result = self.__dict__
-        col2rules = result["col2rules"]
+    def to_dict_obj(self) -> dict[str, Any]:
+        """
+        Prepares 
+        """
+        result = deepcopy(self.__dict__)
+        col2rules:dict[str, list[ConditionType]]  = result["_col2rules"]
         new_col2rules: dict[str, list[ConditionType]] = {k: list() for k in col2rules}
         for col, rules in col2rules.items():
             for rule in rules:
-                new_col2rules[col].append(rule.to_dict())
+                new_rule = deepcopy(rule)
+                new_rule["rule"] = new_rule["rule"].to_dict()
+                new_col2rules[col].append(new_rule)
+
+        del result["_col2rules"]
         result["col2rules"] = new_col2rules
+
+        del result["id2rules"]
+
         return result
 
     def dump_json(self, path: str | Path) -> None:
@@ -124,10 +148,8 @@ class G_RuleModel(BaseRuleModel):
     
     def fit(
         self,
-        X: pd.DataFrame,  # колонки с суффиксами + n
-        y: pd.DataFrame,
+        df: pd.DataFrame,  # колонки с суффиксами + n
     ) -> None:
-        df = X.join(y, how="left")
 
         ## sequential covering: на каждом шаге отбросим случаи с coverage=100%
         for col in self.X_cols:
