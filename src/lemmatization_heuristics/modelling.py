@@ -91,6 +91,11 @@ class BaseRuleModel:
 
         return rules
 
+    def fit(
+        self,
+        df: pd.DataFrame,  # колонки с суффиксами + n
+    ) -> None: raise NotImplementedError
+
     def to_dict_obj(self) -> dict[str, Any]:
         result = deepcopy(self.__dict__)
        
