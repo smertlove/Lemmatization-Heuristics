@@ -25,7 +25,10 @@ class LemmatizeRule(object):
     cut_prefix: int = 0
     cut_suffix: int = 0
     append_suffix: str = ''
-    prereform_normalization: PrereformNormalization = PrereformNormalization.NONE
+    prereform_normalization: PrereformNormalization = attrs.field(
+        default=PrereformNormalization.NONE,
+        converter=lambda val: PrereformNormalization[val] if isinstance(val, str) else val
+    )
 
     def to_dict(self) -> dict[str, Any]:
         result = attrs.asdict(self)

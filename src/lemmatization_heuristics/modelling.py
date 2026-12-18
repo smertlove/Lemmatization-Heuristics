@@ -81,7 +81,7 @@ class BaseRuleModel:
             cur_result: ConditionType = {
                 "condition": str(name),
                 "rule_id": int(top_rule),
-                "rule": self.id2rules[int(top_rule)],
+                # "rule": self.id2rules[int(top_rule)],
                 "coverage": float(coverage),
                 "uniq_support": uniq_support,
                 "total_support": total_support
@@ -92,22 +92,15 @@ class BaseRuleModel:
         return rules
 
     def to_dict_obj(self) -> dict[str, Any]:
-        """
-        Prepares 
-        """
         result = deepcopy(self.__dict__)
-        col2rules:dict[str, list[ConditionType]]  = result["_col2rules"]
-        new_col2rules: dict[str, list[ConditionType]] = {k: list() for k in col2rules}
-        for col, rules in col2rules.items():
-            for rule in rules:
-                new_rule = deepcopy(rule)
-                new_rule["rule"] = new_rule["rule"].to_dict()
-                new_col2rules[col].append(new_rule)
-
+       
+        result["col2rules"] = result["_col2rules"]
         del result["_col2rules"]
-        result["col2rules"] = new_col2rules
 
-        del result["id2rules"]
+        new_id2rules = deepcopy(self.id2rules)
+        new_id2rules = {i :rule.to_dict() for i, rule in new_id2rules.items()}
+
+        result["id2rules"] = new_id2rules
 
         return result
 
@@ -123,15 +116,11 @@ class BaseRuleModel:
 
         rule_model_obj = cls(**data)  # загружает параметры, игнорирует col2rules
 
+        id2rules = {int(i): LemmatizeRule(**rule) for i, rule in data["id2rules"].items()}
+        rule_model_obj.id2rules = id2rules
+
         col2rules: dict[str, list[ConditionType]]= data["col2rules"]
-        new_col2rules: dict[str, list[ConditionType]] = {k: list() for k in col2rules}
-
-        for col, rules in col2rules.items():
-            for rule_args in rules:
-                rule_args["rule"] = LemmatizeRule(**rule_args["rule"])
-                new_col2rules[col].append(rule_args)
-
-        rule_model_obj.col2rules = new_col2rules
+        rule_model_obj.col2rules = col2rules
         return rule_model_obj
 
     def __call__(
@@ -188,5 +177,7 @@ class G_RuleModel(BaseRuleModel):
                 if len(word) >= i and len(condition) < i: continue
                 if word.endswith(condition) and len(word) >= len(condition) :
                     if verbose: print(col, rule)
-                    return rule["rule"](word)
+                    rule_id = rule["rule_id"]
+                    rule = self.id2rules[rule_id]
+                    return rule(word)
         return None
