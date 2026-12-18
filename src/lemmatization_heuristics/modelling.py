@@ -6,6 +6,7 @@ from typing import Any, TypedDict, cast
 from lemmatization_heuristics.lemmatize_rules import LemmatizeRule
 from copy import deepcopy
 
+
 class ConditionType(TypedDict):
     condition: str
     rule: LemmatizeRule
@@ -13,7 +14,6 @@ class ConditionType(TypedDict):
     coverage: float
     uniq_support: int
     total_support: int
-
 
 
 class BaseRuleModel:
@@ -37,7 +37,6 @@ class BaseRuleModel:
         self.min_uniq_support = min_uniq_support
         self.min_total_support = min_total_support
 
-
     @property
     def col2rules(self):
         if self._col2rules is None:
@@ -49,7 +48,9 @@ class BaseRuleModel:
         assert isinstance(val, dict)
         self._col2rules = val
 
-    def _get_one_column_for_fit(self, df: pd.DataFrame, x_col: str) -> list[ConditionType]:
+    def _get_one_column_for_fit(
+        self, df: pd.DataFrame, x_col: str
+    ) -> list[ConditionType]:
 
         assert self.y_col in df.columns
         assert "n" in df.columns
@@ -62,21 +63,24 @@ class BaseRuleModel:
             rule_counts = group[self.y_col].value_counts()
             total = rule_counts.sum()
 
-            top_rule  = rule_counts.index[0]
+            top_rule = rule_counts.index[0]
             top_count = rule_counts.iloc[0]
-            coverage  = top_count / total
+            coverage = top_count / total
 
             ## TODO: сделать параметром
-            if coverage < 1: continue  # все неоднозначные случаи сразу скип
+            if coverage < 1:
+                continue  # все неоднозначные случаи сразу скип
 
             # проверки
             if self.min_uniq_support is not None:
                 uniq_support = group.shape[0]
-                if uniq_support < self.min_uniq_support: continue
+                if uniq_support < self.min_uniq_support:
+                    continue
 
             if self.min_total_support is not None:
                 total_support = int(group["n"].sum())
-                if total_support < self.min_total_support: continue
+                if total_support < self.min_total_support:
+                    continue
 
             cur_result: ConditionType = {
                 "condition": str(name),
@@ -84,7 +88,7 @@ class BaseRuleModel:
                 # "rule": self.id2rules[int(top_rule)],
                 "coverage": float(coverage),
                 "uniq_support": uniq_support,
-                "total_support": total_support
+                "total_support": total_support,
             }
 
             rules.append(cur_result)
@@ -94,16 +98,17 @@ class BaseRuleModel:
     def fit(
         self,
         df: pd.DataFrame,  # колонки с суффиксами + n
-    ) -> None: raise NotImplementedError
+    ) -> None:
+        raise NotImplementedError
 
     def to_dict_obj(self) -> dict[str, Any]:
         result = deepcopy(self.__dict__)
-       
+
         result["col2rules"] = result["_col2rules"]
         del result["_col2rules"]
 
         new_id2rules = deepcopy(self.id2rules)
-        new_id2rules = {i :rule.to_dict() for i, rule in new_id2rules.items()}
+        new_id2rules = {i: rule.to_dict() for i, rule in new_id2rules.items()}
 
         result["id2rules"] = new_id2rules
 
@@ -121,25 +126,24 @@ class BaseRuleModel:
 
         rule_model_obj = cls(**data)  # загружает параметры, игнорирует col2rules
 
-        id2rules = {int(i): LemmatizeRule(**rule) for i, rule in data["id2rules"].items()}
+        id2rules = {
+            int(i): LemmatizeRule(**rule) for i, rule in data["id2rules"].items()
+        }
         rule_model_obj.id2rules = id2rules
 
-        col2rules: dict[str, list[ConditionType]]= data["col2rules"]
+        col2rules: dict[str, list[ConditionType]] = data["col2rules"]
         rule_model_obj.col2rules = col2rules
         return rule_model_obj
 
-    def __call__(
-        self,
-        word: str,
-        verbose: bool = False
-    ) -> str | None:
+    def __call__(self, word: str, verbose: bool = False) -> str | None:
         raise NotImplementedError
 
 
 ## --- Построение модели G: подбор правил на графемах --- ##
 
+
 class G_RuleModel(BaseRuleModel):
-    
+
     def fit(
         self,
         df: pd.DataFrame,  # колонки с суффиксами + n
@@ -160,28 +164,32 @@ class G_RuleModel(BaseRuleModel):
         self.col2rules = {
             k: sorted(
                 val,
-                key = lambda elem: (elem["uniq_support"], elem["total_support"], elem["coverage"], elem["condition"]),
-                reverse=True
+                key=lambda elem: (
+                    elem["uniq_support"],
+                    elem["total_support"],
+                    elem["coverage"],
+                    elem["condition"],
+                ),
+                reverse=True,
             )
             for k, val in self.col2rules.items()
         }
 
     # TODO: кодировать правила в виде автомата?
-    def __call__(
-        self,
-        word: str,
-        verbose: bool = False
-    ) -> str | None:
+    def __call__(self, word: str, verbose: bool = False) -> str | None:
         for i in range(1, 5):
             col = f"suf{i}ch"
             rules = self.col2rules.get(col)
-            if rules is None: continue
+            if rules is None:
+                continue
             for rule in rules:
                 condition = rule["condition"]
 
-                if len(word) >= i and len(condition) < i: continue
-                if word.endswith(condition) and len(word) >= len(condition) :
-                    if verbose: print(col, rule)
+                if len(word) >= i and len(condition) < i:
+                    continue
+                if word.endswith(condition) and len(word) >= len(condition):
+                    if verbose:
+                        print(col, rule)
                     rule_id = rule["rule_id"]
                     rule = self.id2rules[rule_id]
                     return rule(word)

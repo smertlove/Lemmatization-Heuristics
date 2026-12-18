@@ -3,12 +3,17 @@ import pandas as pd
 from functools import reduce
 from typing import Iterable
 
+
 def load_df(
-    p: str|Path,
+    p: str | Path,
     dedup: bool = False,
     drop_hapax: bool = False,
     form_lemma_normalize: bool = False,
-    drop_feats: Iterable[str] = ("Typo:Yes", "Abbr:Yes", "Anom:Yes")  # посмотреть на Anom:Yes
+    drop_feats: Iterable[str] = (
+        "Typo:Yes",
+        "Abbr:Yes",
+        "Anom:Yes",
+    ),  # посмотреть на Anom:Yes
 ) -> pd.DataFrame:
 
     df = pd.read_csv(p, sep="\t", index_col=0)
@@ -19,15 +24,19 @@ def load_df(
 
     df = df[df["lemma"] != "_"]
 
-    df["feats"] = df["feats"].fillna("No Feats")  # feats бывают неопределены, это норм. остальные колонки должны быть заполнены.
+    df["feats"] = df["feats"].fillna(
+        "No Feats"
+    )  # feats бывают неопределены, это норм. остальные колонки должны быть заполнены.
 
     print(f"Drop rows with {'; '.join(drop_feats)}")
     per_feat_masks = [
         ~df["feats"].str.contains(feat, na=False, regex=False)
         for feat in drop_feats
-    # ]
-    ] + [~((df["pos"] == "X") & (df["feats"] != "Foreign:Yes"))]  # 60 строк отборной грязи в трейне.
-    
+        # ]
+    ] + [
+        ~((df["pos"] == "X") & (df["feats"] != "Foreign:Yes"))
+    ]  # 60 строк отборной грязи в трейне.
+
     mask = reduce(lambda x, y: x & y, per_feat_masks)
     df = df[mask]
 

@@ -44,13 +44,13 @@ ANIMACY2ID, ID2ANIMACY = get_id_mappings(
 CASE2ID, ID2CASE = get_id_mappings(
     UNDEFINED,
     "Acc",
-    "Acc2",   # not in GramEval2020
+    "Acc2",  # not in GramEval2020
     "Dat",
     "Gen",
     "Gen2",  # !! Par in GramEval2020
     "Ins",
     "Loc",
-    "Loc2",   # not in GramEval2020
+    "Loc2",  # not in GramEval2020
     "Nom",
     "Voc",
 )
@@ -64,8 +64,8 @@ GENDER2ID, ID2GENDER = get_id_mappings(
 
 NUMBER2ID, ID2NUMBER = get_id_mappings(
     UNDEFINED,
-    "Count",   # not in GramEval2020; underrepresented, never predicted
-    "Dual",   # not in GramEval2020; underrepresented, never predicted
+    "Count",  # not in GramEval2020; underrepresented, never predicted
+    "Dual",  # not in GramEval2020; underrepresented, never predicted
     "Plur",
     "Sing",
 )
@@ -95,7 +95,7 @@ MOOD2ID, ID2MOOD = get_id_mappings(
     UNDEFINED,
     "Cnd",
     "Imp",
-    "Imp2",   # not in GramEval2020; underrepresented, never predicted
+    "Imp2",  # not in GramEval2020; underrepresented, never predicted
     "Ind",
 )
 
@@ -103,7 +103,7 @@ TENSE2ID, ID2TENSE = get_id_mappings(
     UNDEFINED,
     "Aor",  # not in GramEval2020; underrepresented, never predicted
     "Fut",
-    "Imp",   # not in GramEval2020; underrepresented, never predicted
+    "Imp",  # not in GramEval2020; underrepresented, never predicted
     "Past",
     "Pres",
 )
